@@ -7,12 +7,18 @@ dependencies or build step — all data is saved locally in the browser via
 
 ## Features
 
-- **Nutrition** — quick-add common meals or log custom ones, tracked against a
-  2800 kcal / 140g protein daily target with progress bars.
-- **Fitness** — a fixed 7-day workout split (push/pull/legs + accessory +
-  rest days) with a checklist per exercise, and 3x/week body-weight logging.
-- **History** — day/week/month/all-time views with average calories/protein,
-  a per-day calorie bar chart, and a full log table.
+- **Food Log** — iOS-style day strip for the current week, goal rings
+  (2800 kcal / 140g protein / 350g carbs / 90g fat), and meals organized into
+  Breakfast / Lunch / Dinner / Snack sections. Add food via quick-add presets
+  or a custom form (bottom sheet, opened from any meal or the floating +
+  button), with per-item and per-meal macro chips and a Nutrient Totals
+  summary.
+- **Insights** — dashboard cards: logging streak, calorie balance with 7-day
+  average, stacked macro bar chart by day, weight trend line, and
+  days-goal-met trackers for calories and protein.
+- **Fitness** — a 7-day muscle-gain plan (Push / Pull / Legs / Upper /
+  Lower + Core with rest days) with a per-day exercise checklist, weigh-in
+  logging, and a weekly plan overview.
 
 ## Running it
 
@@ -36,9 +42,9 @@ browser and use "Add to Home Screen."
 
 Everything is configured near the top of the `<script>` in `index.html`:
 
-- `CAL_TARGET` / `PRO_TARGET` — daily calorie and protein goals.
-- `WORKOUTS` — the 7-day split, keyed by day of week (0 = Sunday).
-- `QUICK` — the quick-add meal presets.
+- `CAL_TARGET` / `PRO_TARGET` / `CARB_TARGET` / `FAT_TARGET` — daily goals.
+- `PLAN` — the 7-day workout plan, keyed by day of week (0 = Sunday).
+- `QUICK` — the quick-add food presets (with full macros).
 
 ## Data
 
