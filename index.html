@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+<title>The Bulk Log</title>
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<meta name="apple-mobile-web-app-title" content="Bulk Log" />
+<meta name="theme-color" content="#171B21" />
+<link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='20' fill='%23171B21'/%3E%3Ctext x='50' y='68' font-size='58' font-weight='800' text-anchor='middle' fill='%23FFB020' font-family='Arial'%3EB%3C/text%3E%3C/svg%3E" />
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin:0; padding:0; background:#171B21; color:#E9EDF2; font-family:-apple-system, Inter, sans-serif;
+    padding-top: env(safe-area-inset-top); padding-bottom: env(safe-area-inset-bottom); }
+  button, input { font-family: inherit; }
+  input::placeholder { color:#5C6675; }
+  .wrap { max-width: 720px; margin: 0 auto; padding: 16px; }
+  .header { display:flex; justify-content:space-between; align-items:flex-end; flex-wrap:wrap; gap:8px; margin-bottom:16px; }
+  .eyebrow { color:#FFB020; font-size:11px; font-weight:700; letter-spacing:.12em; }
+  h1 { font-size:30px; font-weight:800; margin:2px 0 0; letter-spacing:-.01em; }
+  .wnum { font-size:30px; font-weight:800; color:#FFB020; text-align:right; }
+  .wsub { font-size:11px; color:#4ADE80; text-align:right; }
+  .tabs { display:flex; gap:4px; border-bottom:1px solid #323A46; margin-bottom:16px; }
+  .tab { background:none; border:none; color:#8B95A3; font-weight:700; font-size:15px; padding:10px 14px; border-bottom:2px solid transparent; }
+  .tab.active { color:#FFB020; border-bottom-color:#FFB020; }
+  .grid { display:grid; grid-template-columns: 1fr; gap:14px; }
+  @media (min-width:680px){ .grid { grid-template-columns: 1fr 1fr; } }
+  .panel { background:#21262F; border:1px solid #323A46; border-radius:12px; padding:16px; }
+  .panel h2 { font-size:19px; font-weight:800; margin:0 0 10px; }
+  .row { display:flex; justify-content:space-between; font-size:13px; margin-bottom:5px; color:#8B95A3;}
+  .bar { height:12px; background:#171B21; border-radius:6px; overflow:hidden; border:1px solid #323A46; margin-bottom:14px; }
+  .bar > div { height:100%; transition: width .3s ease; }
+  .sublabel { font-size:11px; color:#8B95A3; font-weight:700; letter-spacing:.08em; margin:10px 0 8px; }
+  .chips { display:flex; flex-wrap:wrap; gap:8px; margin-bottom:14px; }
+  .chip { background:#171B21; border:1px solid #323A46; color:#E9EDF2; border-radius:20px; padding:7px 12px; font-size:12.5px; }
+  .chip b { color:#FFB020; font-weight:700; }
+  .formrow { display:flex; flex-wrap:wrap; gap:8px; margin-bottom:14px; }
+  input[type=text], input[type=number] { background:#171B21; border:1px solid #323A46; border-radius:8px; color:#E9EDF2; padding:10px 12px; font-size:14px; min-width:0; }
+  .grow2 { flex:2 1 130px; } .grow1 { flex:1 1 70px; }
+  .btn { background:#FFB020; border:none; border-radius:8px; color:#171B21; font-weight:800; font-size:14px; padding:10px 16px; }
+  .meal { display:flex; align-items:center; gap:10px; padding:9px 0; border-bottom:1px solid #2A313C; font-size:14px; }
+  .meal .x { background:none; border:none; color:#5C6675; font-size:13px; padding:4px; margin-left:auto; }
+  .mono { font-variant-numeric: tabular-nums; }
+  .empty { color:#5C6675; font-size:13.5px; padding: 12px 0; }
+  .ex { display:flex; align-items:center; gap:10px; width:100%; text-align:left; background:#171B21; border:1px solid #323A46; border-radius:8px; padding:11px 13px; margin-bottom:8px; color:#E9EDF2; font-size:14px; }
+  .ex.done { border-color:#4ADE8055; background:#1A2420; color:#8B95A3; text-decoration: line-through; }
+  .cb { width:19px; height:19px; border-radius:5px; border:1.5px solid #4A5462; display:inline-flex; align-items:center; justify-content:center; font-size:12px; flex-shrink:0; }
+  .cb.done { background:#4ADE80; border-color:#4ADE80; color:#171B21; font-weight:800; }
+  .range { display:flex; gap:8px; margin-bottom:14px; }
+  .stat { flex:1; background:#21262F; border:1px solid #323A46; border-radius:10px; padding:12px 14px; }
+  .stat .l { font-size:11px; color:#8B95A3; }
+  .stat .v { font-size:26px; font-weight:800; }
+  .stat .s { font-size:11px; color:#5C6675; }
+  .statgood { color:#4ADE80; }
+  .bars { display:flex; align-items:flex-end; gap:3px; height:110px; }
+  .bars > div { flex:1; display:flex; flex-direction:column; justify-content:flex-end; height:100%; }
+  .barfill { border-radius:3px 3px 0 0; }
+  .hist { display:flex; align-items:center; gap:10px; padding:9px 2px; border-bottom:1px solid #2A313C; font-size:13.5px; }
+  .hist .d { width:100px; font-weight:700; flex-shrink:0; }
+  .hist .n { flex:1; color:#8B95A3; font-size:12.5px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .hist .v { width:70px; text-align:right; flex-shrink:0; }
+</style>
+</head>
+<body>
+<div id="root"></div>
+
+<script>
+const CAL_TARGET = 2800, PRO_TARGET = 140;
+
+const WORKOUTS = {
+  0: { name: "Rest day", items: [] },
+  1: { name: "Upper A — Push", items: ["Bench press 4x6-8","Overhead press 3x8-10","Bent-over row 4x8-10","Lat pulldown 3x10-12","Lateral raise 3x12-15","Triceps pushdown 3x12-15"] },
+  2: { name: "Lower A", items: ["Squat 4x6-8","Romanian deadlift 3x8-10","Leg press 3x10-12","Leg curl 3x12-15","Standing calf raise 4x12-15"] },
+  3: { name: "Upper B — Pull", items: ["Deadlift 3x5","Pull-ups / lat pulldown 4x8-10","Incline DB press 3x8-10","Seated cable row 3x10-12","Face pulls 3x15","Biceps curl 3x12-15"] },
+  4: { name: "Rest day", items: [] },
+  5: { name: "Lower B", items: ["Front squat / leg press 4x8-10","Hip thrust 3x10-12","Walking lunges 3x10 per leg","Leg extension 3x12-15","Seated calf raise 4x15"] },
+  6: { name: "Accessory — light", items: ["Incline DB curl 3x12-15","Overhead triceps ext 3x12-15","Lateral raise 3x15","Leg curl 3x15","Calf raise 3x15-20","Face pulls 3x15","Easy walk 10-15 min"] }
+};
+
+const QUICK = [
+  { name:"Mass gainer shake", cal:950, pro:55 },
+  { name:"Eggs + oats + PB", cal:650, pro:32 },
+  { name:"Rice + chicken + oil", cal:750, pro:45 },
+  { name:"Nuts + fruit", cal:300, pro:8 },
+  { name:"Protein shake", cal:350, pro:35 },
+  { name:"Yogurt + granola", cal:400, pro:22 }
+];
+
+function dateKey(d){ return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"); }
+function labelFor(key){ const p=key.split("-"); const d=new Date(+p[0], +p[1]-1, +p[2]); return d.toLocaleDateString("en-US",{weekday:"short",month:"short",day:"numeric"}); }
+
+function loadState(){
+  try {
+    const raw = localStorage.getItem("bulklog");
+    if (raw) return JSON.parse(raw);
+  } catch(e) {}
+  return { meals:{}, done:{}, weights:{} };
+}
+function saveState(s){
+  try { localStorage.setItem("bulklog", JSON.stringify(s)); } catch(e) {}
+}
+
+let state = loadState();
+let tab = "nutrition";
+let range = "week";
+
+const today = dateKey(new Date());
+const dow = new Date().getDay();
+
+function render(){
+  const root = document.getElementById("root");
+  const workout = WORKOUTS[dow];
+  const dayMeals = state.meals[today] || [];
+  const dayCal = dayMeals.reduce((s,m)=>s+m.cal,0);
+  const dayPro = dayMeals.reduce((s,m)=>s+m.pro,0);
+  const dayDone = state.done[today] || [];
+  const wKeys = Object.keys(state.weights).sort();
+  const newest = wKeys.length ? state.weights[wKeys[wKeys.length-1]] : null;
+  const oldest = wKeys.length ? state.weights[wKeys[0]] : null;
+  const calPct = Math.min(100, (dayCal/CAL_TARGET)*100);
+  const proPct = Math.min(100, (dayPro/PRO_TARGET)*100);
+
+  let html = `
+    <div class="wrap">
+      <div class="header">
+        <div>
+          <div class="eyebrow">2800 KCAL · 140G PROTEIN</div>
+          <h1>The Bulk Log</h1>
+        </div>
+        <div>
+          <div class="wnum">${newest !== null ? newest.toFixed(1) : "—"}<span style="font-size:14px;color:#8B95A3;"> lb</span></div>
+          ${(newest!==null && oldest!==null && wKeys.length>1) ? `<div class="wsub">${newest>=oldest?"+":""}${(newest-oldest).toFixed(1)} since start</div>` : ""}
+        </div>
+      </div>
+
+      <div class="tabs">
+        <button class="tab ${tab==='nutrition'?'active':''}" onclick="setTab('nutrition')">Nutrition</button>
+        <button class="tab ${tab==='fitness'?'active':''}" onclick="setTab('fitness')">Fitness</button>
+        <button class="tab ${tab==='history'?'active':''}" onclick="setTab('history')">History</button>
+      </div>
+  `;
+
+  if (tab === "nutrition") {
+    html += `<div class="panel">
+        <h2>Fuel · ${labelFor(today)}</h2>
+        <div class="row"><span>Calories</span><span class="mono"><b style="color:#FFB020">${dayCal}</b> / ${CAL_TARGET}</span></div>
+        <div class="bar"><div style="width:${calPct}%; background:#FFB020;"></div></div>
+        <div class="row"><span>Protein</span><span class="mono"><b style="color:#4ADE80">${dayPro}</b> / ${PRO_TARGET}g</span></div>
+        <div class="bar"><div style="width:${proPct}%; background:#4ADE80;"></div></div>
+
+        <div class="sublabel">QUICK ADD</div>
+        <div class="chips">
+          ${QUICK.map((m,i)=>`<button class="chip" onclick="addQuick(${i})">${m.name} <b>${m.cal}</b></button>`).join("")}
+        </div>
+
+        <div class="sublabel">CUSTOM MEAL</div>
+        <div class="formrow">
+          <input class="grow2" id="mName" type="text" placeholder="Meal name" />
+          <input class="grow1" id="mCal" type="number" placeholder="kcal" />
+          <input class="grow1" id="mPro" type="number" placeholder="protein g" />
+          <button class="btn" onclick="addCustom()">Log</button>
+        </div>
+
+        <div class="sublabel">TODAY'S MEALS</div>
+        <div>
+          ${dayMeals.length===0 ? `<div class="empty">Nothing logged yet. First shake of the day goes here.</div>` :
+            dayMeals.map((m,i)=>`
+              <div class="meal">
+                <span style="flex:1">${m.name}</span>
+                <span class="mono" style="color:#FFB020">${m.cal} kcal</span>
+                <span class="mono" style="color:#4ADE80">${m.pro}g</span>
+                <button class="x" onclick="delMeal(${i})">✕</button>
+              </div>`).join("")}
+        </div>
+      </div>`;
+  } else if (tab === "fitness") {
+    html += `<div class="panel">
+        <h2>Iron · ${workout.name}</h2>
+        ${workout.items.length===0
+          ? `<div class="empty">Rest day. Recovery is where muscle is actually built — hit your calories and sleep 7-9 hours.</div>`
+          : `<div style="font-size:12px;color:#8B95A3;margin-bottom:10px;">${dayDone.length}/${workout.items.length} done</div>` +
+            workout.items.map(ex => {
+              const isDone = dayDone.includes(ex);
+              return `<button class="ex ${isDone?'done':''}" onclick="toggleEx(${JSON.stringify(ex)})">
+                <span class="cb ${isDone?'done':''}">${isDone?'✓':''}</span>${ex}
+              </button>`;
+            }).join("")
+        }
+        <div class="sublabel" style="margin-top:18px;">WEIGH-IN (3x/week)</div>
+        <div class="formrow">
+          <input class="grow2" id="wIn" type="number" step="0.1" placeholder="${newest!==null? 'Last: '+newest : 'e.g. 120.5'}" />
+          <button class="btn" onclick="addWeight()">Log</button>
+        </div>
+      </div>`;
+  } else {
+    let n;
+    if (range === "day") n = 1;
+    else if (range === "week") n = 7;
+    else if (range === "month") n = 30;
+    else {
+      // all time: from today back to the earliest date with any meal, workout, or weight logged
+      const allKeys = [...Object.keys(state.meals), ...Object.keys(state.done), ...Object.keys(state.weights)];
+      if (allKeys.length === 0) n = 1;
+      else {
+        const earliest = allKeys.sort()[0];
+        const p = earliest.split("-");
+        const eDate = new Date(+p[0], +p[1]-1, +p[2]);
+        const diffDays = Math.round((new Date(today+"T00:00:00") - eDate) / 86400000);
+        n = Math.max(1, diffDays + 1);
+      }
+    }
+    const hist = [];
+    for (let i=0;i<n;i++){
+      const d = new Date(); d.setDate(d.getDate()-i);
+      const k = dateKey(d);
+      const ms = state.meals[k] || [];
+      hist.push({ key:k, cal: ms.reduce((s,m)=>s+m.cal,0), pro: ms.reduce((s,m)=>s+m.pro,0), names: ms.map(m=>m.name).join(" · "), weight: state.weights[k] });
+    }
+    const logged = hist.filter(d=>d.cal>0);
+    const avgCal = logged.length ? Math.round(logged.reduce((s,d)=>s+d.cal,0)/logged.length) : 0;
+    const avgPro = logged.length ? Math.round(logged.reduce((s,d)=>s+d.pro,0)/logged.length) : 0;
+
+    html += `
+      <div class="range">
+        ${["day","week","month","all"].map(r => `<button class="chip" style="${range===r?'border-color:#FFB020;color:#FFB020;':''}" onclick="setRange('${r}')">${r==='day'?'Today':r==='week'?'Last 7 days':r==='month'?'Last 30 days':'All time'}</button>`).join("")}
+      </div>
+      <div style="display:flex; gap:10px; margin-bottom:14px; flex-wrap:wrap;">
+        <div class="stat"><div class="l">Avg calories</div><div class="v ${avgCal>=CAL_TARGET?'statgood':''}">${avgCal||"—"}</div><div class="s">target ${CAL_TARGET}</div></div>
+        <div class="stat"><div class="l">Avg protein</div><div class="v ${avgPro>=PRO_TARGET?'statgood':''}">${avgPro?avgPro+'g':"—"}</div><div class="s">target ${PRO_TARGET}g</div></div>
+        <div class="stat"><div class="l">Days logged</div><div class="v">${logged.length}/${hist.length}</div><div class="s">consistency</div></div>
+      </div>
+      <div class="panel" style="margin-bottom:14px;">
+        <div style="font-weight:700; font-size:14px; margin-bottom:10px;">Calories by day</div>
+        <div class="bars">
+          ${hist.slice().reverse().map(d => {
+            const h = Math.min(100, (d.cal/CAL_TARGET)*100);
+            const color = d.cal>=CAL_TARGET ? "#4ADE80" : "#FFB020";
+            return `<div title="${labelFor(d.key)}: ${d.cal}"><div class="barfill" style="height:${h}%; min-height:${d.cal>0?'3px':'0'}; background:${color};"></div></div>`;
+          }).join("")}
+        </div>
+        <div style="font-size:11px; color:#5C6675; margin-top:8px; padding-top:8px; border-top:1px solid #323A46;">Green = hit target</div>
+      </div>
+      ${hist.map(d => `
+        <div class="hist">
+          <div class="d">${labelFor(d.key)}</div>
+          <div class="n">${d.names || "nothing logged"}</div>
+          <div class="v mono" style="${d.cal>=CAL_TARGET?'color:#4ADE80':''}">${d.cal||"—"}</div>
+          <div class="v mono" style="color:#4ADE80; width:44px;">${d.pro?d.pro+'g':""}</div>
+          <div class="v mono" style="color:#FFB020; width:58px;">${d.weight?d.weight+' lb':""}</div>
+        </div>`).join("")}
+    `;
+  }
+
+  html += `</div>`;
+  root.innerHTML = html;
+}
+
+function setTab(t){ tab = t; render(); }
+function setRange(r){ range = r; render(); }
+
+function addQuick(i){
+  const m = QUICK[i];
+  const list = state.meals[today] || [];
+  state.meals[today] = [...list, { name:m.name, cal:m.cal, pro:m.pro }];
+  saveState(state); render();
+}
+function addCustom(){
+  const n = document.getElementById("mName").value.trim();
+  const c = Number(document.getElementById("mCal").value);
+  const p = Number(document.getElementById("mPro").value) || 0;
+  if (!n || !c) return;
+  const list = state.meals[today] || [];
+  state.meals[today] = [...list, { name:n, cal:c, pro:p }];
+  saveState(state); render();
+}
+function delMeal(i){
+  const list = state.meals[today] || [];
+  state.meals[today] = list.filter((_,x)=>x!==i);
+  saveState(state); render();
+}
+function toggleEx(ex){
+  const list = state.done[today] || [];
+  state.done[today] = list.includes(ex) ? list.filter(x=>x!==ex) : [...list, ex];
+  saveState(state); render();
+}
+function addWeight(){
+  const w = parseFloat(document.getElementById("wIn").value);
+  if (!w || w<60 || w>400) return;
+  state.weights[today] = w;
+  saveState(state); render();
+}
+
+render();
+</script>
+</body>
+</html>
