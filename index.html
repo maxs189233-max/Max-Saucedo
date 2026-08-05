@@ -39,7 +39,7 @@
 
   .mealhead { font-size:22px; font-weight:800; margin:18px 0 10px; }
   .mealcard { background:#1C1C1E; border-radius:16px; overflow:hidden; }
-  .food { padding:13px 15px; border-bottom:1px solid #2C2C2E; position:relative; }
+  .food { padding:13px 15px; border-bottom:1px solid #2C2C2E; position:relative; cursor:pointer; }
   .food .n { font-size:16px; font-weight:700; line-height:1.3; padding-right:28px; }
   .food .x { position:absolute; right:8px; top:10px; color:#636369; font-size:14px; padding:6px; }
   .chips { display:flex; gap:12px; margin-top:6px; flex-wrap:wrap; }
@@ -72,6 +72,7 @@
   .bars { display:flex; align-items:flex-end; gap:6px; height:90px; margin-top:10px; }
   .bars .b { flex:1; display:flex; flex-direction:column; justify-content:flex-end; align-items:stretch; height:100%; }
   .bars .b div { border-radius:2px; }
+  .bars .bv { text-align:center; font-size:11px; font-weight:700; color:#98989F; margin-bottom:3px; }
   .barlbls { display:flex; gap:6px; margin-top:5px; }
   .barlbls span { flex:1; text-align:center; font-size:11px; color:#636369; font-weight:700; }
 
@@ -156,8 +157,9 @@ function weekDates(){
 }
 
 function loadState(){
-  let s = { meals:{}, done:{}, weights:{} };
+  let s = { meals:{}, done:{}, weights:{}, pullups:{} };
   try { const raw = localStorage.getItem("bulklog"); if (raw) s = Object.assign(s, JSON.parse(raw)); } catch(e){}
+  if (!s.pullups) s.pullups = {};
   for (const k in s.meals) s.meals[k] = (s.meals[k]||[]).map(m => Object.assign({carb:0, fat:0, cat:"snack"}, m));
   return s;
 }
@@ -168,6 +170,9 @@ let tab = "food";
 let selDate = today;
 let showTotals = false;
 let sheetCat = null;
+let editIdx = null;
+
+function fmt(n){ n = +n || 0; return (Math.round(n*10)/10).toLocaleString(); }
 
 function mealsFor(k){ return state.meals[k] || []; }
 function totals(k){
@@ -189,7 +194,7 @@ function chip(letter, color, val, unit){
   return '<span class="chip">'+ic+'<span style="color:'+color+'">'+val+(unit||"")+'</span></span>';
 }
 function macroChips(m){
-  return '<div class="chips">'+chip("cal",COL.cal,m.cal)+chip("C",COL.carb,m.carb)+chip("F",COL.fat,m.fat)+chip("P",COL.pro,m.pro)+'</div>';
+  return '<div class="chips">'+chip("cal",COL.cal,fmt(m.cal))+chip("C",COL.carb,fmt(m.carb))+chip("F",COL.fat,fmt(m.fat))+chip("P",COL.pro,fmt(m.pro))+'</div>';
 }
 
 function weekStrip(){
@@ -203,7 +208,7 @@ function weekStrip(){
 function goalCard(title, cur, target, color, unit){
   const left = target - cur, met = left <= 0;
   return '<div class="goal"><div><div class="t">'+title+'</div>'
-    + '<div class="v">'+(met ? '<span class="met">'+cur.toLocaleString()+(unit||"")+' ✓</span>' : left.toLocaleString()+(unit||"")+' to go')+'</div></div>'
+    + '<div class="v">'+(met ? '<span class="met">'+fmt(cur)+(unit||"")+' ✓</span>' : fmt(left)+(unit||"")+' to go')+'</div></div>'
     + ring(cur/target, color)+'</div>';
 }
 
@@ -223,8 +228,8 @@ function renderFood(){
     const items = list.map((m,i)=>({m:m,i:i})).filter(x=>x.m.cat===cat);
     const ct = items.reduce((a,x)=>({cal:a.cal+ +x.m.cal, pro:a.pro+ +x.m.pro, carb:a.carb+ +x.m.carb, fat:a.fat+ +x.m.fat}), {cal:0,pro:0,carb:0,fat:0});
     html += '<div class="mealhead">'+CATNAMES[cat]+'</div><div class="mealcard">'
-      + items.map(x=>'<div class="food"><div class="n">'+esc(x.m.name)+'</div>'+macroChips(x.m)
-        + '<button class="x" onclick="delFood('+x.i+')">✕</button></div>').join("")
+      + items.map(x=>'<div class="food" onclick="editFood('+x.i+')"><div class="n">'+esc(x.m.name)+'</div>'+macroChips(x.m)
+        + '<button class="x" onclick="event.stopPropagation();delFood('+x.i+')">✕</button></div>').join("")
       + '<button class="addrow" onclick="openSheet(\''+cat+'\')">Add Food</button>'
       + (items.length ? '<div class="mealtotals">'+macroChips(ct)+'</div>' : '')
       + '</div>';
@@ -233,10 +238,10 @@ function renderFood(){
   html += '<button class="banner" onclick="toggleTotals()">📋 &nbsp;Nutrient Totals</button>';
   if (showTotals){
     html += '<div class="totalscard">'
-      + '<div class="trow"><span>Calories</span><span>'+t.cal.toLocaleString()+' / '+CAL_TARGET.toLocaleString()+'</span></div>'
-      + '<div class="trow"><span>Protein</span><span>'+t.pro+'g / '+PRO_TARGET+'g</span></div>'
-      + '<div class="trow"><span>Carbs</span><span>'+t.carb+'g / '+CARB_TARGET+'g</span></div>'
-      + '<div class="trow"><span>Fat</span><span>'+t.fat+'g / '+FAT_TARGET+'g</span></div>'
+      + '<div class="trow"><span>Calories</span><span>'+fmt(t.cal)+' / '+CAL_TARGET.toLocaleString()+'</span></div>'
+      + '<div class="trow"><span>Protein</span><span>'+fmt(t.pro)+'g / '+PRO_TARGET+'g</span></div>'
+      + '<div class="trow"><span>Carbs</span><span>'+fmt(t.carb)+'g / '+CARB_TARGET+'g</span></div>'
+      + '<div class="trow"><span>Fat</span><span>'+fmt(t.fat)+'g / '+FAT_TARGET+'g</span></div>'
       + '</div>';
   }
   return html;
@@ -297,7 +302,7 @@ function renderInsights(){
     + '<div class="lbl" style="margin-top:6px">'+(streak>0?'Keep the calories coming.':'Log a meal to start your streak.')+'</div></div></div>'
 
     + '<div class="card"><h3>Calorie Balance</h3>'
-    + '<div class="lbl">Today</div><div class="big" style="color:'+(tt.cal>=CAL_TARGET?'#30D158':'#FF7A1E')+'">'+tt.cal.toLocaleString()+'</div>'
+    + '<div class="lbl">Today</div><div class="big" style="color:'+(tt.cal>=CAL_TARGET?'#30D158':'#FF7A1E')+'">'+fmt(tt.cal)+'</div>'
     + '<div class="lbl" style="margin-top:6px">7-day avg · '+(avgCal?avgCal.toLocaleString():'—')+' cal</div>'
     + '<div class="pbar"><div style="width:'+Math.min(100,tt.cal/CAL_TARGET*100)+'%"></div></div></div>'
 
@@ -305,7 +310,7 @@ function renderInsights(){
     + '<div style="display:flex;gap:16px;align-items:flex-end">'
     + '<div style="flex-shrink:0"><div class="lbl">Today</div>'
     + '<div style="display:flex;flex-direction:column;gap:6px;margin-top:8px">'
-    + chip("C",COL.carb,tt.carb,"g") + chip("F",COL.fat,tt.fat,"g") + chip("P",COL.pro,tt.pro,"g")
+    + chip("C",COL.carb,fmt(tt.carb),"g") + chip("F",COL.fat,fmt(tt.fat),"g") + chip("P",COL.pro,fmt(tt.pro),"g")
     + '</div></div>'
     + '<div style="flex:1;min-width:0"><div class="bars">'+bars+'</div>'
     + '<div class="barlbls">'+dt.map(d=>'<span>'+dayLetter(d.k)+'</span>').join("")+'</div></div>'
@@ -349,10 +354,38 @@ function renderFitness(){
     + '<div class="wform"><input id="wIn" type="number" step="0.1" inputmode="decimal" placeholder="'+(latestW!==null?'e.g. '+latestW:'e.g. 150.5')+'" />'
     + '<button onclick="addWeight()">Log</button></div></div>'
 
+    + renderPullups()
+
     + '<div class="mealhead">7-Day Muscle Plan</div><div class="mealcard">'
     + DAYS.map((d,i)=>'<div class="planrow '+(i===todayDow?'today':'')+'"><span class="pd">'+d+'</span><span class="pn">'+PLAN[i].name+'</span>'
         + '<span class="lbl">'+PLAN[i].sub+'</span></div>').join("")
     + '</div>';
+}
+
+function renderPullups(){
+  const cur = state.pullups[selDate] || 0;
+  const allVals = Object.values(state.pullups);
+  const best = allVals.length ? Math.max(...allVals) : 0;
+  const total = allVals.reduce((a,b)=>a+b, 0);
+  const days = lastNDays(7);
+  const maxD = Math.max(1, ...days.map(k=>state.pullups[k]||0));
+  const dayLetter = k => fromKey(k).toLocaleDateString("en-US",{weekday:"narrow"});
+  const bars = days.map(k=>{
+    const v = state.pullups[k] || 0;
+    return '<div class="b"><span class="bv">'+(v||'')+'</span>'
+      + (v ? '<div style="height:'+Math.round(v/maxD*100)+'%;background:#FF7A1E"></div>'
+           : '<div style="height:3px;background:#3A3A3C"></div>')+'</div>';
+  }).join("");
+  return '<div class="mealhead">Pull-Up Log</div><div class="mealcard">'
+    + '<div class="food" style="display:flex;justify-content:space-between;align-items:center">'
+    + '<div class="n">'+labelFor(selDate)+': <span class="accent">'+cur+'</span></div>'
+    + '<div class="lbl">Best day '+best+' · All-time '+total.toLocaleString()+'</div></div>'
+    + '<div class="wform"><input id="puIn" type="number" inputmode="numeric" placeholder="Reps (adds to day total)" />'
+    + '<button onclick="addPullups()">+ Log</button></div>'
+    + '<div style="padding:2px 15px 14px"><div class="bars" style="height:70px">'+bars+'</div>'
+    + '<div class="barlbls">'+days.map(k=>'<span>'+dayLetter(k)+'</span>').join("")+'</div>'
+    + (cur ? '<button class="lbl" style="margin-top:10px;color:#636369" onclick="clearPullups()">Reset day</button>' : '')
+    + '</div></div>';
 }
 
 function render(){
@@ -370,18 +403,21 @@ function navBtn(t, ic, lbl){
 function renderSheet(){
   const el = document.getElementById("sheetroot");
   if (sheetCat === null){ el.innerHTML = ""; return; }
+  const editing = editIdx !== null;
+  const m = editing ? mealsFor(selDate)[editIdx] : null;
+  const val = x => (editing && x != null && x !== 0) ? ' value="'+esc(x)+'"' : '';
   el.innerHTML = '<div class="overlay" onclick="if(event.target===this)closeSheet()"><div class="sheet">'
-    + '<h3>Add Food · '+labelFor(selDate)+'</h3>'
+    + '<h3>'+(editing?'Edit Food':'Add Food')+' · '+labelFor(selDate)+'</h3>'
     + '<div class="seg">'+CATS.map(c=>'<button class="'+(sheetCat===c?'on':'')+'" onclick="setSheetCat(\''+c+'\')">'+CATNAMES[c]+'</button>').join("")+'</div>'
-    + '<div class="slabel">QUICK ADD</div>'
-    + QUICK.map((q,i)=>'<button class="qrow" onclick="addQuick('+i+')"><span>'+esc(q.name)+'</span><span class="qm">'+q.cal+' cal · '+q.pro+'g P</span></button>').join("")
-    + '<div class="slabel">CUSTOM</div><div class="cform">'
-    + '<input class="full" id="cName" type="text" placeholder="Food name" />'
-    + '<input id="cCal" type="number" inputmode="numeric" placeholder="Calories" />'
-    + '<input id="cPro" type="number" inputmode="numeric" placeholder="Protein g" />'
-    + '<input id="cCarb" type="number" inputmode="numeric" placeholder="Carbs g" />'
-    + '<input id="cFat" type="number" inputmode="numeric" placeholder="Fat g" />'
-    + '<button class="addbtn" onclick="addCustom()">Add to '+CATNAMES[sheetCat]+'</button>'
+    + (editing ? '' : '<div class="slabel">QUICK ADD</div>'
+      + QUICK.map((q,i)=>'<button class="qrow" onclick="addQuick('+i+')"><span>'+esc(q.name)+'</span><span class="qm">'+q.cal+' cal · '+q.pro+'g P</span></button>').join(""))
+    + '<div class="slabel">'+(editing?'DETAILS':'CUSTOM')+'</div><div class="cform">'
+    + '<input class="full" id="cName" type="text" placeholder="Food name"'+(editing?' value="'+esc(m.name)+'"':'')+' />'
+    + '<input id="cCal" type="number" step="any" inputmode="decimal" placeholder="Calories"'+val(m&&m.cal)+' />'
+    + '<input id="cPro" type="number" step="any" inputmode="decimal" placeholder="Protein g"'+val(m&&m.pro)+' />'
+    + '<input id="cCarb" type="number" step="any" inputmode="decimal" placeholder="Carbs g"'+val(m&&m.carb)+' />'
+    + '<input id="cFat" type="number" step="any" inputmode="decimal" placeholder="Fat g"'+val(m&&m.fat)+' />'
+    + '<button class="addbtn" onclick="addCustom()">'+(editing?'Save Changes':'Add to '+CATNAMES[sheetCat])+'</button>'
     + '</div></div></div>';
 }
 
@@ -394,8 +430,9 @@ function defaultCat(){
 window.setTab = function(t){ tab = t; render(); };
 window.selDay = function(k){ selDate = k; render(); };
 window.toggleTotals = function(){ showTotals = !showTotals; render(); };
-window.openSheet = function(cat){ if (tab !== "food"){ tab = "food"; } sheetCat = cat || defaultCat(); render(); renderSheet(); };
-window.closeSheet = function(){ sheetCat = null; renderSheet(); };
+window.openSheet = function(cat){ if (tab !== "food"){ tab = "food"; } editIdx = null; sheetCat = cat || defaultCat(); render(); renderSheet(); };
+window.editFood = function(i){ editIdx = i; sheetCat = mealsFor(selDate)[i].cat; renderSheet(); };
+window.closeSheet = function(){ sheetCat = null; editIdx = null; renderSheet(); };
 window.setSheetCat = function(c){ sheetCat = c; renderSheet(); };
 window.addQuick = function(i){
   const q = QUICK[i];
@@ -404,15 +441,18 @@ window.addQuick = function(i){
 };
 window.addCustom = function(){
   const name = document.getElementById("cName").value.trim();
-  const cal = Number(document.getElementById("cCal").value);
-  if (!name || !cal) return;
-  state.meals[selDate] = mealsFor(selDate).concat([{
+  const cal = parseFloat(document.getElementById("cCal").value);
+  if (!name || !cal || cal < 0) return;
+  const entry = {
     name:name, cal:cal,
-    pro: Number(document.getElementById("cPro").value)||0,
-    carb: Number(document.getElementById("cCarb").value)||0,
-    fat: Number(document.getElementById("cFat").value)||0,
+    pro: Math.max(0, parseFloat(document.getElementById("cPro").value)||0),
+    carb: Math.max(0, parseFloat(document.getElementById("cCarb").value)||0),
+    fat: Math.max(0, parseFloat(document.getElementById("cFat").value)||0),
     cat: sheetCat
-  }]);
+  };
+  const list = mealsFor(selDate).slice();
+  if (editIdx !== null) list[editIdx] = entry; else list.push(entry);
+  state.meals[selDate] = list;
   saveState(); closeSheet(); render();
 };
 window.delFood = function(i){
@@ -429,6 +469,16 @@ window.addWeight = function(){
   const w = parseFloat(document.getElementById("wIn").value);
   if (!w || w<60 || w>500) return;
   state.weights[selDate] = w;
+  saveState(); render();
+};
+window.addPullups = function(){
+  const n = parseInt(document.getElementById("puIn").value, 10);
+  if (!n || n < 1) return;
+  state.pullups[selDate] = (state.pullups[selDate] || 0) + n;
+  saveState(); render();
+};
+window.clearPullups = function(){
+  delete state.pullups[selDate];
   saveState(); render();
 };
 
