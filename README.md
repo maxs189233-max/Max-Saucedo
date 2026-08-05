@@ -19,9 +19,10 @@ dependencies or build step — all data is saved locally in the browser via
   days-goal-met trackers for calories and protein.
 - **Fitness** — a 7-day muscle-gain plan (Push / Pull / Legs / Upper /
   Lower + Core with rest days) with a per-day exercise checklist, weigh-in
-  logging, a daily pull-up log (rep entries accumulate into a day total,
-  with best-day / all-time stats and a 7-day chart), and a weekly plan
-  overview.
+  logging, a calisthenics log (pull-ups, push-ups, dips, squats, sit-ups,
+  lunges, burpees — rep entries accumulate into per-exercise day totals,
+  with best-day / all-time stats and a 7-day chart each), and a weekly
+  plan overview.
 
 ## Running it
 
