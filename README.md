@@ -23,6 +23,11 @@ dependencies or build step — all data is saved locally in the browser via
   lunges, burpees — rep entries accumulate into per-exercise day totals,
   with best-day / all-time stats and a 7-day chart each), and a weekly
   plan overview.
+- **History** — week / month / year views with average calories and
+  protein, days logged, weight change, calisthenics rep totals, a
+  color-coded calorie chart, a full log list, and weekly progress photos
+  (compressed and stored on-device in IndexedDB, with a full-screen
+  viewer and delete).
 
 ## Running it
 
