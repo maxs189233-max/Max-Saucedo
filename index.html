@@ -73,6 +73,10 @@
   .bars .b { flex:1; display:flex; flex-direction:column; justify-content:flex-end; align-items:stretch; height:100%; }
   .bars .b div { border-radius:2px; }
   .bars .bv { text-align:center; font-size:11px; font-weight:700; color:#98989F; margin-bottom:3px; }
+  .calichips { display:flex; gap:6px; overflow-x:auto; padding:12px 15px 4px; -webkit-overflow-scrolling:touch; scrollbar-width:none; }
+  .calichips::-webkit-scrollbar { display:none; }
+  .calichip { flex-shrink:0; padding:8px 14px; border-radius:18px; background:#2C2C2E; color:#98989F; font-size:13px; font-weight:700; }
+  .calichip.on { background:#FF7A1E; color:#fff; }
   .barlbls { display:flex; gap:6px; margin-top:5px; }
   .barlbls span { flex:1; text-align:center; font-size:11px; color:#636369; font-weight:700; }
 
@@ -157,9 +161,15 @@ function weekDates(){
 }
 
 function loadState(){
-  let s = { meals:{}, done:{}, weights:{}, pullups:{} };
+  let s = { meals:{}, done:{}, weights:{}, calis:{} };
   try { const raw = localStorage.getItem("bulklog"); if (raw) s = Object.assign(s, JSON.parse(raw)); } catch(e){}
-  if (!s.pullups) s.pullups = {};
+  if (!s.calis) s.calis = {};
+  if (s.pullups){
+    const pu = s.calis["Pull-ups"] || {};
+    for (const k in s.pullups) pu[k] = (pu[k]||0) + s.pullups[k];
+    s.calis["Pull-ups"] = pu;
+    delete s.pullups;
+  }
   for (const k in s.meals) s.meals[k] = (s.meals[k]||[]).map(m => Object.assign({carb:0, fat:0, cat:"snack"}, m));
   return s;
 }
@@ -171,6 +181,9 @@ let selDate = today;
 let showTotals = false;
 let sheetCat = null;
 let editIdx = null;
+let selCali = "Pull-ups";
+
+const CALI = ["Pull-ups","Push-ups","Dips","Squats","Sit-ups","Lunges","Burpees"];
 
 function fmt(n){ n = +n || 0; return (Math.round(n*10)/10).toLocaleString(); }
 
@@ -354,7 +367,7 @@ function renderFitness(){
     + '<div class="wform"><input id="wIn" type="number" step="0.1" inputmode="decimal" placeholder="'+(latestW!==null?'e.g. '+latestW:'e.g. 150.5')+'" />'
     + '<button onclick="addWeight()">Log</button></div></div>'
 
-    + renderPullups()
+    + renderCali()
 
     + '<div class="mealhead">7-Day Muscle Plan</div><div class="mealcard">'
     + DAYS.map((d,i)=>'<div class="planrow '+(i===todayDow?'today':'')+'"><span class="pd">'+d+'</span><span class="pn">'+PLAN[i].name+'</span>'
@@ -362,30 +375,38 @@ function renderFitness(){
     + '</div>';
 }
 
-function renderPullups(){
-  const cur = state.pullups[selDate] || 0;
-  const allVals = Object.values(state.pullups);
+function renderCali(){
+  const log = state.calis[selCali] || {};
+  const cur = log[selDate] || 0;
+  const allVals = Object.values(log);
   const best = allVals.length ? Math.max(...allVals) : 0;
   const total = allVals.reduce((a,b)=>a+b, 0);
   const days = lastNDays(7);
-  const maxD = Math.max(1, ...days.map(k=>state.pullups[k]||0));
+  const maxD = Math.max(1, ...days.map(k=>log[k]||0));
   const dayLetter = k => fromKey(k).toLocaleDateString("en-US",{weekday:"narrow"});
   const bars = days.map(k=>{
-    const v = state.pullups[k] || 0;
+    const v = log[k] || 0;
     return '<div class="b"><span class="bv">'+(v||'')+'</span>'
       + (v ? '<div style="height:'+Math.round(v/maxD*100)+'%;background:#FF7A1E"></div>'
            : '<div style="height:3px;background:#3A3A3C"></div>')+'</div>';
   }).join("");
-  return '<div class="mealhead">Pull-Up Log</div><div class="mealcard">'
-    + '<div class="food" style="display:flex;justify-content:space-between;align-items:center">'
+  const dayTotal = CALI.reduce((a,c)=>a+((state.calis[c]||{})[selDate]||0), 0);
+  return '<div class="mealhead">Calisthenics Log</div><div class="mealcard">'
+    + '<div class="calichips">'+CALI.map(c=>{
+        const has = (state.calis[c]||{})[selDate] > 0;
+        return '<button class="calichip '+(selCali===c?'on':'')+'" onclick="selCaliEx(\''+c+'\')">'+c+(has?' ✓':'')+'</button>';
+      }).join("")+'</div>'
+    + '<div class="food" style="display:flex;justify-content:space-between;align-items:center;cursor:default" onclick="">'
     + '<div class="n">'+labelFor(selDate)+': <span class="accent">'+cur+'</span></div>'
     + '<div class="lbl">Best day '+best+' · All-time '+total.toLocaleString()+'</div></div>'
-    + '<div class="wform"><input id="puIn" type="number" inputmode="numeric" placeholder="Reps (adds to day total)" />'
-    + '<button onclick="addPullups()">+ Log</button></div>'
+    + '<div class="wform"><input id="caliIn" type="number" inputmode="numeric" placeholder="'+selCali+' reps (adds to total)" />'
+    + '<button onclick="addCali()">+ Log</button></div>'
     + '<div style="padding:2px 15px 14px"><div class="bars" style="height:70px">'+bars+'</div>'
     + '<div class="barlbls">'+days.map(k=>'<span>'+dayLetter(k)+'</span>').join("")+'</div>'
-    + (cur ? '<button class="lbl" style="margin-top:10px;color:#636369" onclick="clearPullups()">Reset day</button>' : '')
-    + '</div></div>';
+    + '<div style="display:flex;justify-content:space-between;align-items:center;margin-top:10px">'
+    + '<span class="lbl">All exercises today: '+dayTotal.toLocaleString()+' reps</span>'
+    + (cur ? '<button class="lbl" style="color:#636369" onclick="clearCali()">Reset day</button>' : '')
+    + '</div></div></div>';
 }
 
 function render(){
@@ -471,14 +492,16 @@ window.addWeight = function(){
   state.weights[selDate] = w;
   saveState(); render();
 };
-window.addPullups = function(){
-  const n = parseInt(document.getElementById("puIn").value, 10);
+window.selCaliEx = function(c){ selCali = c; render(); };
+window.addCali = function(){
+  const n = parseInt(document.getElementById("caliIn").value, 10);
   if (!n || n < 1) return;
-  state.pullups[selDate] = (state.pullups[selDate] || 0) + n;
+  if (!state.calis[selCali]) state.calis[selCali] = {};
+  state.calis[selCali][selDate] = (state.calis[selCali][selDate] || 0) + n;
   saveState(); render();
 };
-window.clearPullups = function(){
-  delete state.pullups[selDate];
+window.clearCali = function(){
+  if (state.calis[selCali]) delete state.calis[selCali][selDate];
   saveState(); render();
 };
 
