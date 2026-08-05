@@ -12,13 +12,16 @@ dependencies or build step — all data is saved locally in the browser via
   Breakfast / Lunch / Dinner / Snack sections. Add food via quick-add presets
   or a custom form (bottom sheet, opened from any meal or the floating +
   button), with per-item and per-meal macro chips and a Nutrient Totals
-  summary.
+  summary. All values accept decimals, and tapping a logged food reopens
+  the sheet to edit it in place.
 - **Insights** — dashboard cards: logging streak, calorie balance with 7-day
   average, stacked macro bar chart by day, weight trend line, and
   days-goal-met trackers for calories and protein.
 - **Fitness** — a 7-day muscle-gain plan (Push / Pull / Legs / Upper /
   Lower + Core with rest days) with a per-day exercise checklist, weigh-in
-  logging, and a weekly plan overview.
+  logging, a daily pull-up log (rep entries accumulate into a day total,
+  with best-day / all-time stats and a 7-day chart), and a weekly plan
+  overview.
 
 ## Running it
 
